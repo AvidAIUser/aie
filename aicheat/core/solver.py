@@ -169,11 +169,21 @@ class RobustSolver:
         if dx <= 0:
             return False
 
-        horizon = max(24.0, state.speed * 22.0)
-        if dx > horizon:
-            return False
-        if abs(dy) > 90.0:
-            return False
+        # Calculate trigger radius matching physics simulator
+        r = max(info.trigger_radius, info.hitbox_width / 2 + size / 2 + 5.0)
+        
+        # Use distance-based triggering for orbs
+        if info.type == ObjectType.ORB:
+            dist_sq = dx * dx + dy * dy
+            # Click when approaching orb within trigger range
+            horizon = max(r * 1.5, state.speed * 20.0)
+            if dx > horizon:
+                return False
+            if abs(dy) > r + 20.0:
+                return False
+            # Click when close enough to activate on next frame
+            # But NOT too early - only when within optimal range
+            return dx < r * 1.1 and abs(dy) < r * 0.9
 
         if info.type == ObjectType.PAD:
             return dx < state.speed * 8.0 and abs(dy) < 55.0
@@ -193,11 +203,13 @@ class RobustSolver:
                 return True
 
         # Collect any orb we are overlapping (rising edge handled by physics).
+        # Use same trigger radius calculation as physics simulator
         for obj in self.physics.get_nearby_objects(state):
             info = get_object_info(obj.id)
             if info and info.type == ObjectType.ORB:
                 dx, dy = state.x - obj.x, cy - obj.y
-                if dx * dx + dy * dy <= info.trigger_radius * info.trigger_radius:
+                r = max(info.trigger_radius, info.hitbox_width / 2 + size / 2 + 5.0)
+                if dx * dx + dy * dy <= r * r:
                     return True
 
         if mode in (GameMode.CUBE, GameMode.ROBOT, GameMode.BALL, GameMode.SPIDER):

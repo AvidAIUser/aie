@@ -243,8 +243,12 @@ class PhysicsSimulator:
 
             if info.type == ObjectType.ORB:
                 dx, dy = state.x - obj.x, cy - obj.y
-                r = max(info.trigger_radius, info.hitbox_width / 2 + 15.0 + 10.0)
-                if dx * dx + dy * dy <= r * r and clicking and not state.last_click:
+                # Use a generous trigger radius that accounts for player movement
+                # and ensures reliable orb collection
+                r = max(info.trigger_radius, info.hitbox_width / 2 + size / 2 + 5.0)
+                dist_sq = dx * dx + dy * dy
+                # Orb activates on rising edge of click while within trigger radius
+                if dist_sq <= r * r and clicking and not state.last_click:
                     self._activate_pickup(state, info)
             else:  # PAD - auto triggers on contact
                 hl, hr = obj.x - info.hitbox_width / 2, obj.x + info.hitbox_width / 2
